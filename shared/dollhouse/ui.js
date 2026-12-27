@@ -16,6 +16,19 @@
   U.pic = (w, h, sc, fn, oy = 0) => { const k = document.createElement('canvas'); k.width = w * 3; k.height = h * 3; k.className = 'pic'; k.redraw = f => { const c = k.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, k.width, k.height); c.setTransform(3 * sc, 0, 0, 3 * sc, w * 1.5, (h - 4 + oy) * 3); (f || fn)(c); }; k.redraw(); k.style.width = w + 'px'; k.style.height = h + 'px'; return k; };
   const thing = U.thing = (t, o = {}) => c => { const it = Object.assign({ r: { flash: 0 }, v: 0 }, o); c.save(); TH.defs[t].draw(c, it, 1); c.restore(); if (TH.defs[t].front) { c.save(); TH.defs[t].front(c, it, 1); c.restore(); } };
   const R0 = () => ({ pose: 'stand', hold: [0, 0] });
+  /* A house's own pictures (TH.house from its js/house.js; any left out use these plain star ones):
+     roofIcon(c, R0) the roof floor button, homeTop(c, R0) on top of the house on the Map, logo(c, R0) the splash picture.
+     c is already moved so 0,0 is the bottom middle (logo: the middle of the 420 x 210 picture, near the bottom). */
+  const LOOK = {
+    roofIcon: c => { star(c, 0, -46, 40); paint(c, '#ffdf8e', -86, -6, 4); TH.face(c, 0, -44, 1.3); },
+    homeTop: c => { star(c, 6, -118, 13); paint(c, '#ffdf8e', -131, -105, 1.8); },
+    logo: c => {
+      for (const [x, y, r, k] of [[-150, -150, 15, '#ffdf8e'], [-96, -60, 9, '#f9b3c8'], [-60, -158, 11, '#c6b4f2'], [70, -170, 13, '#ffdf8e'], [112, -84, 10, '#a9d8f5'], [160, -140, 16, '#f9b3c8'], [-170, -40, 8, '#a9d8f5'], [176, -30, 9, '#c6b4f2']]) { star(c, x, y, r); paint(c, k, y - r, y + r, 2); }
+      { const m = TH.canvas(64, 64), g = m.getContext('2d'); TH.el(g, 32, 32, 26); g.fillStyle = '#ffeeb0'; g.fill(); g.globalCompositeOperation = 'destination-out'; TH.el(g, 44, 24, 22); g.fill(); c.drawImage(m, -160, -142); }
+      c.save(); c.scale(1.2, 1.2); TH.girl(c, { skin: TH.SKIN[1], hair: 'long', hairC: TH.HAIRC[1], outfit: 'dress', outC: TH.CLOTHC[5], hat: 'none', shoes: 'mary' }, Object.assign(R0(), { happy: 1, up: .6 }), 1); c.restore();
+    }
+  };
+  const look = k => (TH.house && TH.house[k]) || LOOK[k];
   const ICON = {
     x: c => { for (const s of [-1, 1]) line(c, [-8 * s, -20, 8 * s, -4], '#fff', 5.5); },
     ok: c => { c.beginPath(); c.moveTo(-10, -12); c.lineTo(-3, -5); c.lineTo(11, -20); c.strokeStyle = '#fff'; c.lineWidth = 5.5; c.lineCap = c.lineJoin = 'round'; c.stroke(); },
@@ -47,7 +60,7 @@
   U.floorAt = (x, y) => fl.findIndex(b => { const r = b.getBoundingClientRect(); return x >= r.left - 6 && x <= r.right + 6 && y >= r.top && y <= r.bottom; });
   const LBL = ['Living room', 'Kitchen', 'Bedroom', 'Bouncy houses', 'Bathroom', 'Roof'];
   U.ready = () => {
-    for (let i = 0; i < 6; i++) homeFl[i] = mk('button', 'fb', U.pic(44, 38, i < 5 ? FLO[i][1] : .4, i < 5 ? thing(FLO[i][0], { on: i === 4 }) : c => { star(c, 0, -46, 40); paint(c, '#ffdf8e', -86, -6, 4); TH.face(c, 0, -44, 1.3); }, 1), { 'aria-label': LBL[i], type: 'button', on: () => { TH.audio.play('tap'); TH.view.goFloor(i); } });
+    for (let i = 0; i < 6; i++) homeFl[i] = mk('button', 'fb', U.pic(44, 38, i < 5 ? FLO[i][1] : .4, i < 5 ? thing(FLO[i][0], { on: i === 4 }) : c => look('roofIcon')(c, R0), 1), { 'aria-label': LBL[i], type: 'button', on: () => { TH.audio.play('tap'); TH.view.goFloor(i); } });
     U.homeBtn = btn('home', 'Go home', () => TH.shop.home(), 'big shop');
     tools.replaceChildren(U.homeBtn, btn('closet', 'Closet', () => U.closet()), btn('stuffy', 'Stuffies', () => U.friends('photo'), 'house'), btn('crit', 'Creatures', () => U.friends('crit'), 'house'), btn('map', 'Map', () => U.map(), 'house'), btn('box', 'Boxes', () => U.boxes(), 'house'), btn('gear', 'Settings', () => U.settings()));
     U.sceneUi(); $('#splash').classList.add('ready');
@@ -108,7 +121,7 @@
 
   /* ---------- map ---------- */
   const SPOT = {
-    home: c => { c.save(); c.scale(.82, .82); box(c, -34, -92, 68, 92, 6, '#ffe9d0'); for (let i = 0; i < 4; i++) { box(c, -25, -84 + i * 21, 20, 14, 4, i % 2 ? '#ffdf8e' : '#a9d8f5', 1.8); box(c, 5, -84 + i * 21, 20, 14, 4, i % 2 ? '#a9d8f5' : '#ffdf8e', 1.8); } box(c, -42, -106, 84, 16, 7, '#f3849f'); star(c, 6, -118, 13); paint(c, '#ffdf8e', -131, -105, 1.8); c.restore(); },
+    home: c => { c.save(); c.scale(.82, .82); box(c, -34, -92, 68, 92, 6, '#ffe9d0'); for (let i = 0; i < 4; i++) { box(c, -25, -84 + i * 21, 20, 14, 4, i % 2 ? '#ffdf8e' : '#a9d8f5', 1.8); box(c, 5, -84 + i * 21, 20, 14, 4, i % 2 ? '#a9d8f5' : '#ffdf8e', 1.8); } box(c, -42, -106, 84, 16, 7, '#f3849f'); look('homeTop')(c, R0); c.restore(); },
     store: c => { box(c, -42, -52, 84, 52, 5, '#fff3e2'); box(c, -8, -34, 18, 34, 6, '#a9d8f5', 2); box(c, -36, -36, 22, 20, 5, '#ffdf8e', 2); box(c, 16, -36, 22, 20, 5, '#b4e3cf', 2); for (let i = 0; i < 6; i++) { TH.rr(c, -48 + i * 16, -70, 16, 24, [4, 4, 9, 9]); paint(c, i % 2 ? '#ffffff' : '#f3849f', -70, -46, 1.8); } heart(c, 0, -80, 9); paint(c, '#f3738a', -90, -70, 2); },
     grocery: c => { SPOT.store(c); c.translate(0, -78); c.scale(.62, .62); el(c, 0, 0, 22); paint(c, '#7fc9a0', -22, 22, 2); c.translate(0, 18); TH.defs.apple.draw(c, { r: {} }); },
     ski: c => { c.beginPath(); c.moveTo(-50, 0); c.lineTo(-14, -66); c.lineTo(6, -34); c.lineTo(22, -56); c.lineTo(52, 0); c.closePath(); paint(c, '#bcd9f5', -66, 0); c.beginPath(); c.moveTo(-25, -46); c.lineTo(-14, -66); c.lineTo(-2, -47); c.quadraticCurveTo(-8, -40, -13, -47); c.quadraticCurveTo(-19, -40, -25, -46); c.closePath(); paint(c, '#ffffff', -66, -42, 1.8); ball(c, 2, -5, 46, 9, '#e6f6ff', 2); c.save(); c.translate(0, -14); c.scale(1.25, 1.25); c.beginPath(); c.moveTo(-10, -26); c.lineTo(3, -26); c.lineTo(4, -14); c.quadraticCurveTo(15, -12, 15, -3); c.lineTo(-10, -3); c.closePath(); paint(c, '#f3849f', -26, -3, 2); box(c, -12, -29, 17, 6, 3, '#ffffff', 1.6); line(c, [1, -18, 6, -18], '#fff', 1.8); line(c, [-7, -3, -7, 2], '#8a6a9a', 2.4); line(c, [10, -3, 10, 2], '#8a6a9a', 2.4); line(c, [-13, 2, 14, 2, 19, -1], '#8a6a9a', 3); c.restore(); },
@@ -164,10 +177,10 @@
   if (U.fromTown) document.body.append(mk('button', 'totown', [U.icon('town', 40, 40, 1.15), mk('span', '', [], { text: 'Back to town' })], { type: 'button', id: 'totown', 'aria-label': 'Back to town', on: () => U.toTown() }));
 
   $('#play').addEventListener('click', () => { TH.audio.unlock(); $('#splash').classList.add('gone'); setTimeout(() => { $('#splash').hidden = true; }, 500); setTimeout(() => TH.audio.play('yay'), 120); const g = TH.girlIt(); if (g) { g.r.happyT = 2; g.r.tagT = 2; } startTrip(); });
-  // splash: the name from js/name.js, and her girl under a sky of little stars
-  document.title = TH.NAME; $('#splash h1').textContent = TH.NAME; { const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = TH.NAME; }
-  { const s = $('#logo'), c = s.getContext('2d'); c.scale(2, 2); c.translate(210, 190);
-    for (const [x, y, r, k] of [[-150, -150, 15, '#ffdf8e'], [-96, -60, 9, '#f9b3c8'], [-60, -158, 11, '#c6b4f2'], [70, -170, 13, '#ffdf8e'], [112, -84, 10, '#a9d8f5'], [160, -140, 16, '#f9b3c8'], [-170, -40, 8, '#a9d8f5'], [176, -30, 9, '#c6b4f2']]) { star(c, x, y, r); paint(c, k, y - r, y + r, 2); }
-    { const m = TH.canvas(64, 64), g = m.getContext('2d'); TH.el(g, 32, 32, 26); g.fillStyle = '#ffeeb0'; g.fill(); g.globalCompositeOperation = 'destination-out'; TH.el(g, 44, 24, 22); g.fill(); c.drawImage(m, -160, -142); }
-    c.save(); c.scale(1.2, 1.2); TH.girl(c, { skin: TH.SKIN[1], hair: 'long', hairC: TH.HAIRC[1], outfit: 'dress', outC: TH.CLOTHC[5], hat: 'none', shoes: 'mary' }, Object.assign(R0(), { happy: 1, up: .6 }), 1); c.restore(); }
+  /* Splash: the name from js/name.js (SHORT, if given, is the Home Screen label) and the house's logo picture.
+     Drawn by main.js, after the house's own files have loaded. */
+  U.splash = () => {
+    document.title = TH.NAME; $('#splash h1').textContent = TH.NAME; { const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.content = GAME.SHORT || TH.NAME; }
+    const s = $('#logo'), c = s.getContext('2d'); c.scale(2, 2); c.translate(210, 190); look('logo')(c, R0);
+  };
 })();

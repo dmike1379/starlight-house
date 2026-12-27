@@ -1,4 +1,9 @@
-/* Shared helpers: drawing, colours, random, local save. */
+/* The dollhouse engine (family-shared/dollhouse/, copied into each house's shared/dollhouse/ by tools/sync.py; never edit a copy).
+   This file: shared helpers: drawing, colours, random, local save.
+   Each house supplies, before this file: js/name.js = self.GAME { NAME, SAVE_ID, SHORT (optional) }.
+   SAVE_ID is the browser database the house lives in: it never changes once a child has played.
+   After holidays.js a house may load its own files (js/house.js: first day, splash, roof and map pictures; js/designs.js: new things).
+   How a new dollhouse-style game is made: family-shared README, "A new dollhouse". */
 'use strict';
 const TH = { NAME: GAME.NAME };
 (() => {

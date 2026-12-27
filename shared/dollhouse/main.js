@@ -1,4 +1,4 @@
-/* First-day (empty) house, loading a save, checking an imported one, start-up. */
+/* First-day house, loading a save, checking an imported one, start-up. */
 'use strict';
 (() => {
   const has = (l, v, d) => l.includes(v) ? v : d, name = (s, d) => String(s === undefined || s === null ? d : s).slice(0, 14) || d, int = (v, n) => Math.min(n - 1, Math.max(0, v | 0));
@@ -23,14 +23,17 @@
     return S;
   };
 
-  /* First day: an EMPTY house. Only she is in it, in the living room. Everything else comes from the Boxes tray
-     (furniture tab), the Creatures and Stuffies makers, the shops, and the friends listed in js/designs.js. */
+  /* First day (no save yet): the house's own TH.house.firstDay({ put, on }) furnishes it. Without one the house starts EMPTY:
+     only she is in it, in the living room; everything else comes from the Boxes tray (furniture tab), the makers, the shops
+     and the friends a house lists in js/designs.js.
+     put(type, x, floor, up, extra) stands a thing on a floor; on(parent, spot, x, type, extra) puts one on or in another. */
   const fresh = () => {
     TH.S = { ver: 2, me: { name: 'Me', style: style0() }, owned: {}, night: false, mute: false, next: 1, crit: {}, photo: {}, bag: [], items: [] };
-    TH.add('char', { ck: 'girl', x: 570, y: -14 });
+    const put = (t, x, fl, up = 40, o = {}) => TH.add(t, Object.assign({ x, y: -fl * 360 - up }, o)), on = (P, k, x, t, o = {}) => { const it = TH.add(t, o); TH.attach(it, P, k, x, 0); return it; };
+    if (TH.house && TH.house.firstDay) TH.house.firstDay({ put, on }); else TH.add('char', { ck: 'girl', x: 570, y: -14 });
     for (const it of TH.items.values()) it.r.ph = (it.i * 1.618) % 7;
   };
-  // friends drawn for this game (js/designs.js, a kind with home: floor number) move in once, on the next start
+  // friends drawn for this game (a house's js/designs.js, a kind with home: floor number) move in once, on the next start
   const moveIn = () => {
     let n = 0;
     for (const k in TH.kinds) { const d = TH.kinds[k]; if (d.home === undefined || [...TH.items.values()].some(i => i.ck === k)) continue; const f = Math.max(0, Math.min(5, d.home | 0)), it = TH.add('char', { ck: k, x: 570, y: -f * 360 - 14 }); it.x = TH.ui.clearSpot(it, f); it.r.ph = (it.i * 1.618) % 7; n++; }
@@ -66,5 +69,6 @@
     // Offline copy: only exists on https or localhost. Over plain http on the home network the game simply runs without it.
     if (window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   };
+  TH.ui.splash();
   TH.boot = boot; if (TH.online) TH.online.start(boot); else boot();   // online.js: signed in = the house is also online, ?visit= = a friend's house
 })();
